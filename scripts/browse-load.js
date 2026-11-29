@@ -3,6 +3,7 @@
 import { sleep } from 'k6';
 import { browseJourney } from '../lib/journey.js';
 import { THRESHOLDS } from '../lib/config.js';
+import { criteriaSummary } from '../lib/summary.js';
 
 export const options = {
     stages: [
@@ -12,6 +13,8 @@ export const options = {
     ],
     thresholds: THRESHOLDS,
 };
+
+export const handleSummary = criteriaSummary('browse-load');
 
 export default function () {
     browseJourney();
