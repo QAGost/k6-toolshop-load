@@ -1,0 +1,71 @@
+# Deterministic checks on every push and pull request: the gate for merging.
+# No load and no requests to the demo site (that is smoke.yml).
+#
+#   validate   every script parses and its options and thresholds load (k6 inspect runs only
+#              the init context; the default function, which sends the requests, is not run)
+#   secrets    leaked credentials (TruffleHog): the pushed or PR commits, the whole git history
+#              on the weekly and manual runs; verified and unknown results fail the job
+#
+# Supply-chain hardening: actions pinned to full commit SHAs (the comment shows the release;
+# Dependabot updates both), tools pinned to exact versions, read-only token, no persisted
+# checkout credentials.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    # Mondays 06:00 UTC: full-history secret scan. GitHub pauses scheduled workflows in public
+    # repos after 60 days without repository activity.
+    - cron: "0 6 * * 1"
+
+permissions:
+  contents: read
+
+# One group per event type, so a push to main never cancels the weekly scan (or the reverse).
+# Only superseded PR runs are cancelled.
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  validate:
+    name: Validate k6 scripts
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: grafana/setup-k6-action@c47136d33d365efbeb9ae7266908b5dcf98cdece # v1.3.0
+        with:
+          # Pin the binary too: the action's default is the latest k6, which would bypass the pin.
+          k6-version: "2.4.0"
+
+      - name: Inspect every script (offline)
+        run: |
+          for script in scripts/*.js; do
+            echo "== $script"
+            k6 inspect "$script" > /dev/null
+          done
+
+  secrets:
+    name: Secret scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # the scan walks commits, not only the tip
+          persist-credentials: false
+
+      # The action picks the range from the event: push and PR scan their own commits;
+      # schedule and workflow_dispatch scan the full history.
+      - uses: trufflesecurity/trufflehog@4ef51f69ca6347aaa76a5e64a87eac9c0c909f71 # v3.100.1
+        with:
+          # The scanner image; the action's default is `latest`, which would bypass the SHA pin.
+          version: 3.100.1
+          extra_args: --results=verified,unknown

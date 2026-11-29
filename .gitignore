@@ -1,3 +1,8 @@
 node_modules/
 *.summary.json
 results/
+# Secrets never belong in this repo (the journey needs none)
+.env
+.env.*
+*.pem
+*.key

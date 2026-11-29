@@ -63,8 +63,17 @@ heavier load at it.
 
 - A write journey (register, add to cart, check out) against a private copy of the app, where creating
   data is harmless.
-- CI, with a summary export compared against a stored baseline.
+- Comparing the CI smoke summary against a stored baseline (CI itself is in place, see below).
 - Stress, spike and soak profiles, which only make sense against a copy I run myself.
+
+## CI and security
+
+- [`ci.yml`](.github/workflows/ci.yml) is the required check for merging, and it sends no requests. It:
+  - validates every script offline with `k6 inspect`;
+  - scans for leaked credentials with TruffleHog, on new commits and on the whole history weekly.
+- [`smoke.yml`](.github/workflows/smoke.yml) runs the 1-user smoke test against the live site on weekday mornings and on every change. It is not a required check, because the demo site's downtime should not block merges.
+- The load test is never run in CI.
+- Actions are pinned to commit SHAs and k6 to an exact version, and tokens are read-only. [SECURITY.md](SECURITY.md) lists every control and how to report a problem.
 
 ## Licence
 

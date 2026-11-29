@@ -1,0 +1,17 @@
+# Weekly update PRs for the SHA-pinned GitHub Actions; each PR must pass CI.
+# The k6 binary version is pinned separately in the workflows (k6-version); bump it by hand.
+# There is no package.json: the scripts import only k6's built-in modules.
+#
+# Cooldown (supply-chain protection): a release is proposed only once it is 7 days old. A
+# hijacked or malicious release is usually spotted and pulled within days.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      github-actions:
+        patterns: ["*"]
