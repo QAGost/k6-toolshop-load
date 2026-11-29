@@ -22,16 +22,27 @@ Each step is a k6 `check` on status and content, not only on speed: a fast wrong
 | `scripts/smoke.js`       | 1 user, 1 pass                           | Prove the journey and its checks work        |
 | `scripts/browse-load.js` | up to 3 users for 30 s, with think time  | Hold the journey to the thresholds below     |
 
-## Thresholds
+## Thresholds are acceptance criteria
 
-Set in [`lib/config.js`](lib/config.js), one place for every script.
+Each threshold verifies one acceptance criterion of requirement `PERF-01`. The criterion texts live with the functional requirements in [api-e2e-python](https://github.com/QAGost/api-e2e-python/blob/main/specs/acceptance_criteria.yaml). The numbers live in [`lib/config.js`](lib/config.js), the one place every script reads them from.
 
-| Measure                         | Limit             |
-| ------------------------------- | ----------------- |
-| Failed requests                 | under 1 %         |
-| Checks passing                  | over 99 %         |
-| p95 of list and detail requests | under 1500 ms     |
-| p95 of search requests          | under 2000 ms     |
+| Criterion   | Measure                         | Limit         |
+| ----------- | ------------------------------- | ------------- |
+| PERF-01.AC1 | p95 of list requests            | under 1500 ms |
+| PERF-01.AC2 | p95 of detail requests          | under 1500 ms |
+| PERF-01.AC3 | p95 of search requests          | under 2000 ms |
+| PERF-01.AC4 | Failed requests                 | under 1 %     |
+| PERF-01.AC5 | Checks passing                  | over 99 %     |
+
+Every run prints one line per criterion and writes `<script>.criteria.json`:
+
+```text
+  criterion     outcome   observed      threshold
+  PERF-01.AC1   passed    237 ms        http_req_duration{name:list} p(95)<1500
+  PERF-01.AC5   failed    85.71 %       checks rate>0.99
+```
+
+CI uploads the smoke run's file as the `perf-criteria` artifact. The acceptance workflow of api-e2e-python downloads it, so the performance criteria appear in the same traceability matrix as the functional ones. k6 still exits non-zero when a threshold fails.
 
 ## Result (2026-11-23, from a home connection)
 

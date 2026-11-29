@@ -1,5 +1,6 @@
 node_modules/
 *.summary.json
+*.criteria.json
 results/
 # Secrets never belong in this repo (the journey needs none)
 .env
